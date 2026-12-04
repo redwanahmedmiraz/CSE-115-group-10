@@ -23,7 +23,3 @@ developed using the C programming language.
 2. Member 2: [Alvi Dishan]
 3. Member 3: [MD. Ahnaf Rahman Aranyo]
 
-## How to Run
-1. Download or clone the repository.
-2. Open the C file in a C compiler.
-3. Compile and run the program.
