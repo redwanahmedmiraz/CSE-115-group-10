@@ -19,9 +19,9 @@ developed using the C programming language.
 - Loops
 
 ## Group Members
-1. Member 1: [Name]
-2. Member 2: [Name]
-3. Member 3: [Name]
+1. Member 1: [Redwan Ahmed Miraz]
+2. Member 2: [Alvi Dishan]
+3. Member 3: [MD. Ahnaf Rahman Aranyo]
 
 ## How to Run
 1. Download or clone the repository.
