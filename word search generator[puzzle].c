@@ -1,227 +1,112 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <ctype.h>
+#include <time.h>
 
-#define SIZE 15
-#define MAX_WORDS 10
-#define MAX_LENGTH 15
+#define N 15
+#define W 8
 
-char grid[SIZE][SIZE];
-char words[MAX_WORDS][MAX_LENGTH];
+char grid[N][N], words[W][16] = {
+    "COMPUTER", "PROGRAM", "ARRAY", "POINTER",
+    "STRING", "FUNCTION", "VARIABLE", "LOOP"
+};
+int found[W] = {0};
 
-int wordCount;
-
-// Possible movement directions
-int rowDir[] = {-1, -1, -1, 0, 0, 1, 1, 1};
-int colDir[] = {-1, 0, 1, -1, 1, -1, 0, 1};
-
-// Initialize the grid
-void initializeGrid() {
-    for (int i = 0; i < SIZE; i++) {
-        for (int j = 0; j < SIZE; j++) {
-            grid[i][j] = '.';
+int place(char *word, int dr, int dc) {
+    int r, c, i, len = strlen(word), tries;
+    for (tries = 0; tries < 3000; tries++) {
+        r = rand() % N;
+        c = rand() % N;
+        for (i = 0; i < len; i++) {
+            int x = r + i * dr, y = c + i * dc;
+            if (x < 0 || x >= N || y < 0 || y >= N ||
+                (grid[x][y] && grid[x][y] != word[i]))
+                break;
         }
-    }
-}
-
-// Check whether a word can fit in a direction
-int canPlaceWord(char word[], int row, int col,
-                 int direction) {
-
-    int len = strlen(word);
-
-    int endRow = row + (len - 1) * rowDir[direction];
-    int endCol = col + (len - 1) * colDir[direction];
-
-    if (endRow < 0 || endRow >= SIZE ||
-        endCol < 0 || endCol >= SIZE) {
-        return 0;
-    }
-
-    for (int i = 0; i < len; i++) {
-
-        int r = row + i * rowDir[direction];
-        int c = col + i * colDir[direction];
-
-        if (grid[r][c] != '.' && grid[r][c] != word[i]) {
-            return 0;
-        }
-    }
-
-    return 1;
-}
-
-// Place a word randomly in the grid
-int placeWord(char word[]) {
-
-    int len = strlen(word);
-
-    if (len > SIZE) {
-        return 0;
-    }
-
-    for (int attempt = 0; attempt < 1000; attempt++) {
-
-        int row = rand() % SIZE;
-        int col = rand() % SIZE;
-        int direction = rand() % 8;
-
-        if (canPlaceWord(word, row, col, direction)) {
-
-            for (int i = 0; i < len; i++) {
-
-                int r = row + i * rowDir[direction];
-                int c = col + i * colDir[direction];
-
-                grid[r][c] = word[i];
-            }
-
+        if (i == len) {
+            for (i = 0; i < len; i++)
+                grid[r + i * dr][c + i * dc] = word[i];
             return 1;
         }
     }
-
     return 0;
 }
 
-// Fill empty spaces with random letters
-void fillGrid() {
-
-    for (int i = 0; i < SIZE; i++) {
-        for (int j = 0; j < SIZE; j++) {
-
-            if (grid[i][j] == '.') {
-                grid[i][j] = 'A' + rand() % 26;
-            }
-        }
+void makeGrid(void) {
+    int i, j, d;
+    int dir[8][2] = {{0,1},{1,0},{1,1},{1,-1},
+                     {0,-1},{-1,0},{-1,-1},{-1,1}};
+    place(words[0], 0, 1);
+    place(words[1], 1, 0);
+    place(words[2], 1, 1);
+    for (i = 3; i < W; i++) {
+        d = rand() % 8;
+        if (!place(words[i], dir[d][0], dir[d][1]))
+            place(words[i], 0, 1);
     }
+    for (i = 0; i < N; i++)
+        for (j = 0; j < N; j++)
+            if (!grid[i][j]) grid[i][j] = 'A' + rand() % 26;
 }
 
-// Display the generated puzzle
-void displayGrid() {
-
-    printf("\n========== WORD SEARCH PUZZLE ==========\n\n");
-
-    printf("   ");
-
-    for (int j = 0; j < SIZE; j++) {
-        printf("%2d ", j + 1);
-    }
-
+void showGrid(void) {
+    int i, j;
+    printf("\n    ");
+    for (j = 1; j <= N; j++) printf("%2d ", j);
     printf("\n");
-
-    for (int i = 0; i < SIZE; i++) {
-
-        printf("%2d ", i + 1);
-
-        for (int j = 0; j < SIZE; j++) {
-            printf(" %c ", grid[i][j]);
-        }
-
+    for (i = 0; i < N; i++) {
+        printf("%2d  ", i + 1);
+        for (j = 0; j < N; j++) printf(" %c ", grid[i][j]);
         printf("\n");
     }
 }
 
-// Display the list of hidden words
-void displayWords() {
-
-    printf("\n========== WORDS TO FIND ==========\n");
-
-    for (int i = 0; i < wordCount; i++) {
-        printf("%d. %s\n", i + 1, words[i]);
-    }
+void showWords(void) {
+    int i;
+    printf("\nWords to find:\n");
+    for (i = 0; i < W; i++)
+        printf("%s %s\n", words[i], found[i] ? "[FOUND]" : "");
 }
 
-// Take words from the user
-void inputWords() {
+int main(void) {
+    char guess[40];
+    int i, score = 0, count = 0, match;
 
-    printf("How many words do you want to enter? (1-%d): ",
-           MAX_WORDS);
+    srand((unsigned)time(NULL));
+    makeGrid();
 
-    scanf("%d", &wordCount);
+    printf("WORD SEARCH PUZZLE (15 x 15)\n");
+    printf("Find the hidden words. Each correct word = 10 points.\n");
+    printf("Type EXIT to finish.\n");
+    showGrid();
+    showWords();
 
-    while (wordCount < 1 || wordCount > MAX_WORDS) {
-        printf("Invalid number! Enter between 1 and %d: ",
-               MAX_WORDS);
-        scanf("%d", &wordCount);
-    }
+    while (count < W) {
+        printf("\nEnter a word: ");
+        if (scanf("%39s", guess) != 1) break;
+        for (i = 0; guess[i]; i++) guess[i] = toupper((unsigned char)guess[i]);
+        if (strcmp(guess, "EXIT") == 0) break;
 
-    for (int i = 0; i < wordCount; i++) {
+        match = -1;
+        for (i = 0; i < W; i++)
+            if (strcmp(guess, words[i]) == 0) match = i;
 
-        int valid;
-
-        do {
-            valid = 1;
-
-            printf("Enter word %d (maximum %d letters): ",
-                   i + 1, MAX_LENGTH);
-
-            scanf("%19s", words[i]);
-
-            for (int j = 0; words[i][j] != '\0'; j++) {
-                words[i][j] = toupper((unsigned char)words[i][j]);
-
-                if (!isalpha((unsigned char)words[i][j])) {
-                    valid = 0;
-                }
-            }
-
-            if (strlen(words[i]) > SIZE) {
-                valid = 0;
-            }
-
-            if (!valid) {
-                printf("Invalid word! Use letters only, "
-                       "maximum %d characters.\n", SIZE);
-            }
-
-        } while (!valid);
-    }
-}
-
-// Main function
-int main() {
-
-    int success;
-
-    srand(time(NULL));
-
-    printf("\n");
-    printf("====================================\n");
-    printf("       WORD SEARCH GENERATOR\n");
-    printf("====================================\n");
-
-    printf("\nWelcome to Word Search Generator!\n\n");
-
-    inputWords();
-
-    initializeGrid();
-
-    printf("\nGenerating your puzzle...\n");
-
-    for (int i = 0; i < wordCount; i++) {
-
-        success = placeWord(words[i]);
-
-        if (!success) {
-            printf("Could not place word: %s\n", words[i]);
-            printf("Please try again with fewer or shorter words.\n");
-            return 1;
+        if (match == -1)
+            printf("That word is not in the list.\n");
+        else if (found[match])
+            printf("You already found that word!\n");
+        else {
+            found[match] = 1;
+            count++;
+            score += 10;
+            printf("Correct! +10 points.\n");
         }
+        printf("Current score: %d\n", score);
+        showWords();
     }
 
-    fillGrid();
-
-    displayGrid();
-
-    displayWords();
-
-    printf("\n====================================\n");
-    printf("       PUZZLE GENERATED!\n");
-    printf("====================================\n");
-
+    printf("\nGAME OVER\nFound: %d/%d words\nFinal score: %d\n", count, W, score);
+    if (count == W) printf("Congratulations! You found them all!\n");
     return 0;
 }
-
