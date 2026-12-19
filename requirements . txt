@@ -1,0 +1,15 @@
+
+Project: Word Search Generator
+
+Programming Language: C
+Compiler: GCC
+C Standard: C99
+
+Required Libraries:
+- stdio.h
+- stdlib.h
+- string.h
+- ctype.h
+- time.h
+
+External Dependencies: None
